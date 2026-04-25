@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% block title %}Molecular &amp; Gene Expression – ImmunoFit{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-header">
+        <h1>
+            <i class="fas fa-microscope"></i> Molecular &amp; Gene Expression
+            <span class="mode-badge research"><i class="fas fa-flask"></i> Research Mode</span>
+        </h1>
+        <p>Comprehensive patient data with core gene expression analysis and exercise-response dynamics.</p>
+    </div>
+
+    <!-- Patient Selector -->
+    <form class="patient-selector" method="GET" action="{{ url_for('function2') }}" id="patient-selector-form">
+        <label for="patient-select"><i class="fas fa-user-circle"></i> Select Patient</label>
+        <select class="form-control" name="patient_id" id="patient-select">
+            <option value="">-- Choose a patient --</option>
+            {% for p in patients %}
+            <option value="{{ p['id'] }}" {% if patient and patient['id'] == p['id'] %}selected{% endif %}>
+                {{ p['name'] }} ({{ p['gender'] }}, {{ p['age'] }}y)
+            </option>
+            {% endfor %}
+        </select>
+    </form>
+
+    {% if patient %}
+
+    <!-- ── Patient Summary (from Function 1) ───────────── -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <div class="icon green"><i class="fas fa-id-card"></i></div>
+            <div>
+                <h3>🧍 Patient Summary</h3>
+                <p>Baseline characteristics and latest clinical indicators</p>
+            </div>
+        </div>
+
+        <div class="grid grid-4 mb-2">
+            <div class="stat-card purple">
+                <div class="stat-label">Age</div>
+                <div class="stat-value">{{ patient['age'] }}</div>
+                <div class="stat-sub">years</div>
+            </div>
+            <div class="stat-card cyan">
+                <div class="stat-label">Gender</div>
+                <div class="stat-value">{{ patient['gender'] }}</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">BMI</div>
+                <div class="stat-value">{{ patient['bmi'] }}</div>
+                <div class="stat-sub">kg/m²</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-label">Comorbidities</div>
+                <div class="stat-value" style="font-size:1rem;">
+                    {{ patient['comorbidities'] if patient['comorbidities'] != 'None' else 'None' }}
+                </div>
+            </div>
+        </div>
+
+        {% if indicators|length > 0 %}
+        {% set latest = indicators[-1] %}
+        <div class="grid grid-4">
+            <div class="stat-card purple">
+                <div class="stat-label">Lymphocytes</div>
+                <div class="stat-value">{{ latest['lymphocytes'] }}</div>
+                <div class="stat-sub">×10⁹/L</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-label">NLR</div>
+                <div class="stat-value">{{ latest['nlr'] }}</div>
+                <div class="stat-sub">
+                    {% if latest['nlr'] > 5 %}<span class="tag red">Elevated</span>
+                    {% elif latest['nlr'] > 3 %}<span class="tag orange">Borderline</span>
+                    {% else %}<span class="tag green">Normal</span>{% endif %}
+                </div>
+            </div>
+            <div class="stat-card cyan">
+                <div class="stat-label">CRP</div>
+                <div class="stat-value">{{ latest['crp'] }}</div>
+                <div class="stat-sub">mg/L</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">IL-6</div>
+                <div class="stat-value">{{ latest['il6'] }}</div>
+                <div class="stat-sub">pg/mL</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ── Gene Expression Analysis ────────────────────── -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <div class="icon purple"><i class="fas fa-dna"></i></div>
+            <div>
+                <h3>🧬 Core Gene Expression</h3>
+                <p>Pre-exercise vs. Post-exercise expression levels and fold change</p>
+            </div>
+        </div>
+
+        {% if gene_data|length > 0 %}
+        <!-- Bar chart -->
+        <div class="chart-container" style="height:320px;">
+            <canvas id="gene-chart"></canvas>
+        </div>
+
+        <!-- Visual Gene Bars -->
+        <div class="mt-2 mb-2">
+            <h4 style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:1rem;">
+                <i class="fas fa-signal"></i> Expression Level Comparison
+                <span style="font-size:0.75rem;margin-left:0.75rem;">
+                    <span style="color:#06b6d4;">■</span> Pre-Exercise
+                    <span style="color:#6366f1;margin-left:0.5rem;">■</span> Post-Exercise
+                </span>
+            </h4>
+
+            {% for g in gene_data %}
+            {% set max_val = [g['pre_exercise'], g['post_exercise']] | max %}
+            <div class="gene-bar-row">
+                <div class="gene-name {{ 'highlight' if g['gene_name'] == 'DCN' }}">
+                    {{ g['gene_name'] }}
+                    {% if g['gene_name'] == 'DCN' %}⭐{% endif %}
+                </div>
+                <div class="gene-bars">
+                    <div class="gene-bar pre">
+                        <div class="fill" style="width: {{ (g['pre_exercise'] / 8 * 100) | round }}%;"></div>
+                    </div>
+                    <div class="gene-bar post">
+                        <div class="fill" style="width: {{ (g['post_exercise'] / 8 * 100) | round }}%;"></div>
+                    </div>
+                </div>
+                <div class="gene-fc {{ 'fc-up' if g['fold_change'] >= 1 else 'fc-down' }}">
+                    {{ '↑' if g['fold_change'] >= 1 else '↓' }} {{ g['fold_change'] }}×
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Gene Data Table -->
+        <div class="mt-2">
+            <h4 style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.5rem;">
+                <i class="fas fa-table"></i> Detailed Expression Data
+            </h4>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Gene</th>
+                            <th>Pre-Exercise</th>
+                            <th>Post-Exercise</th>
+                            <th>Fold Change</th>
+                            <th>Direction</th>
+                            <th>Significance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for g in gene_data %}
+                        <tr>
+                            <td>
+                                <strong>{{ g['gene_name'] }}</strong>
+                                {% if g['gene_name'] == 'DCN' %}<span style="color:var(--accent-warning);">⭐</span>{% endif %}
+                            </td>
+                            <td>{{ g['pre_exercise'] }}</td>
+                            <td>{{ g['post_exercise'] }}</td>
+                            <td>{{ g['fold_change'] }}×</td>
+                            <td>
+                                {% if g['fold_change'] >= 1.5 %}
+                                <span class="tag green"><i class="fas fa-arrow-up"></i> Upregulated</span>
+                                {% elif g['fold_change'] <= 0.7 %}
+                                <span class="tag red"><i class="fas fa-arrow-down"></i> Downregulated</span>
+                                {% else %}
+                                <span class="tag blue"><i class="fas fa-minus"></i> Stable</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if g['gene_name'] in ['DCN', 'IFNG', 'CD8A', 'GZMB'] %}
+                                <span class="tag purple">Core Marker</span>
+                                {% elif g['gene_name'] in ['PDCD1', 'CTLA4'] %}
+                                <span class="tag orange">Checkpoint</span>
+                                {% else %}
+                                <span class="tag blue">Cell Cycle</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Key Focus Area -->
+        <div class="recommendation-box mt-2">
+            <strong><i class="fas fa-bullseye"></i> Key Research Focus</strong>
+            Dynamic changes in gene expression before and after exercise intervention are critical for understanding 
+            immunomodulatory pathways. Special attention to <strong>DCN (Decorin)</strong> upregulation 
+            as a potential mediator of exercise-induced immune enhancement.
+        </div>
+
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-dna"></i>
+            <h3>No Gene Expression Data</h3>
+            <p>No molecular data available for this patient.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% else %}
+    <div class="card">
+        <div class="empty-state">
+            <i class="fas fa-hand-pointer"></i>
+            <h3>Select a Patient</h3>
+            <p>Choose a patient to view their molecular and gene expression profile.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if patient and gene_data|length > 0 %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        initGeneChart('gene-chart', '/api/genes/{{ patient["id"] }}');
+    });
+</script>
+{% endif %}
+{% endblock %}

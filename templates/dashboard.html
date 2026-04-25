@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard – ImmunoFit{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-header">
+        <h1>
+            <i class="fas fa-th-large"></i> Dashboard
+            <span class="mode-badge {{ session.get('role','') }}">
+                <i class="fas {{ 'fa-flask' if session.get('role') == 'researcher' else 'fa-user' }}"></i>
+                {{ 'Research Mode' if session.get('role') == 'researcher' else 'Patient Mode' }}
+            </span>
+        </h1>
+        <p>Welcome back, {{ session.get('username','') }}. Select a patient to explore their data.</p>
+    </div>
+
+    {% if patients|length > 0 %}
+    <div class="dashboard-grid">
+        {% for p in patients %}
+        <div class="patient-card" onclick="location.href='{{ url_for('function1', patient_id=p['id']) }}'">
+            <div class="patient-card-header">
+                <div class="patient-avatar">{{ p['name'][0] }}</div>
+                <div>
+                    <div class="patient-card-name">{{ p['name'] }}</div>
+                    <div class="patient-card-meta">{{ p['gender'] }} · {{ p['age'] }} yrs</div>
+                </div>
+            </div>
+            <div class="patient-card-stats">
+                <div class="patient-card-stat">
+                    <div class="value">{{ p['age'] }}</div>
+                    <div class="label">Age</div>
+                </div>
+                <div class="patient-card-stat">
+                    <div class="value">{{ p['bmi'] }}</div>
+                    <div class="label">BMI</div>
+                </div>
+                <div class="patient-card-stat">
+                    <div class="value">{{ p['gender'][0] }}</div>
+                    <div class="label">Sex</div>
+                </div>
+            </div>
+
+            {% if p['comorbidities'] and p['comorbidities'] != 'None' %}
+            <div class="mt-1" style="font-size:0.78rem;color:var(--text-muted);">
+                <i class="fas fa-notes-medical"></i> {{ p['comorbidities'][:50] }}{% if p['comorbidities']|length > 50 %}…{% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="empty-state">
+            <i class="fas fa-user-slash"></i>
+            <h3>No Patients Found</h3>
+            <p>No patient records are associated with your account.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

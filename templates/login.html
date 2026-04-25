@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Login – ImmunoFit{% endblock %}
+
+{% block content %}
+<div class="login-page">
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-logo">
+                    <i class="fas fa-dna"></i>
+                </div>
+                <h1>ImmunoFit</h1>
+                <p>Immune Readiness Assessment Platform</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('login') }}" id="login-form">
+                <div class="form-group">
+                    <label class="form-label" for="username">
+                        <i class="fas fa-user"></i> Username
+                    </label>
+                    <input type="text" class="form-control" id="username" name="username"
+                           placeholder="Enter your username" required autocomplete="username">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">
+                        <i class="fas fa-lock"></i> Password
+                    </label>
+                    <input type="password" class="form-control" id="password" name="password"
+                           placeholder="Enter your password" required autocomplete="current-password">
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" id="login-btn">
+                    <i class="fas fa-sign-in-alt"></i> Sign In
+                </button>
+            </form>
+
+            <div class="demo-accounts">
+                <h4><i class="fas fa-info-circle"></i> Demo Accounts</h4>
+                <div class="demo-row" data-user="patient1" data-pass="patient1">
+                    <span><i class="fas fa-user"></i> Patient Mode</span>
+                    <code>patient1 / patient1</code>
+                </div>
+                <div class="demo-row" data-user="researcher" data-pass="researcher">
+                    <span><i class="fas fa-flask"></i> Research Mode</span>
+                    <code>researcher / researcher</code>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

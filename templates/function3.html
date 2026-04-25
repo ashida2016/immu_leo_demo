@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% block title %}Clinical Decision Support – ImmunoFit{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-header">
+        <h1>
+            <i class="fas fa-file-medical-alt"></i> Clinical Decision Support
+            <span class="mode-badge research"><i class="fas fa-flask"></i> Research Mode</span>
+        </h1>
+        <p>Integrated output reports with IRS trends, molecular mechanisms, and clinical recommendations.</p>
+    </div>
+
+    <!-- Patient Selector -->
+    <form class="patient-selector" method="GET" action="{{ url_for('function3') }}" id="patient-selector-form">
+        <label for="patient-select"><i class="fas fa-user-circle"></i> Select Patient</label>
+        <select class="form-control" name="patient_id" id="patient-select">
+            <option value="">-- Choose a patient --</option>
+            {% for p in patients %}
+            <option value="{{ p['id'] }}" {% if patient and patient['id'] == p['id'] %}selected{% endif %}>
+                {{ p['name'] }} ({{ p['gender'] }}, {{ p['age'] }}y)
+            </option>
+            {% endfor %}
+        </select>
+    </form>
+
+    {% if patient %}
+
+    <!-- ── IRS & ΔIRS Trend ────────────────────────────── -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <div class="icon purple"><i class="fas fa-chart-area"></i></div>
+            <div>
+                <h3>📊 IRS &amp; ΔIRS Trend</h3>
+                <p>Immune Readiness Score tracking over assessment period</p>
+            </div>
+        </div>
+
+        {% if irs_data|length > 0 %}
+        {% set latest_irs = irs_data[-1] %}
+        <div class="grid grid-4 mb-2">
+            <div class="stat-card purple">
+                <div class="stat-label">Current IRS</div>
+                <div class="stat-value">{{ latest_irs['irs_score'] }}</div>
+                <div class="stat-sub">
+                    {% if latest_irs['irs_score'] >= 65 %}
+                    <span class="tag green">Good</span>
+                    {% elif latest_irs['irs_score'] >= 50 %}
+                    <span class="tag orange">Moderate</span>
+                    {% else %}
+                    <span class="tag red">Low</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="stat-card cyan">
+                <div class="stat-label">Latest ΔIRS</div>
+                <div class="stat-value">
+                    {{ '+' if latest_irs['delta_irs'] > 0 }}{{ latest_irs['delta_irs'] }}
+                </div>
+                <div class="stat-sub">
+                    {% if latest_irs['delta_irs'] > 0 %}
+                    <span class="tag green">Improving</span>
+                    {% elif latest_irs['delta_irs'] < 0 %}
+                    <span class="tag red">Declining</span>
+                    {% else %}
+                    <span class="tag blue">Stable</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">Assessments</div>
+                <div class="stat-value">{{ irs_data|length }}</div>
+                <div class="stat-sub">total records</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-label">IRS Range</div>
+                <div class="stat-value" style="font-size:1.2rem;">
+                    {{ irs_data|map(attribute='irs_score')|min | round(1) }} – {{ irs_data|map(attribute='irs_score')|max | round(1) }}
+                </div>
+                <div class="stat-sub">min – max</div>
+            </div>
+        </div>
+
+        <div class="chart-container" style="height:300px;">
+            <canvas id="irs-chart"></canvas>
+        </div>
+
+        <!-- IRS Data Table -->
+        <div class="mt-2">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>IRS Score</th>
+                            <th>ΔIRS</th>
+                            <th>Status</th>
+                            <th>Recommendation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in irs_data %}
+                        <tr>
+                            <td>{{ r['assessment_date'] }}</td>
+                            <td><strong>{{ r['irs_score'] }}</strong></td>
+                            <td>
+                                <span class="{{ 'fc-up' if r['delta_irs'] >= 0 else 'fc-down' }}">
+                                    {{ '+' if r['delta_irs'] > 0 }}{{ r['delta_irs'] }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if r['irs_score'] >= 65 %}
+                                <span class="tag green">Good</span>
+                                {% elif r['irs_score'] >= 50 %}
+                                <span class="tag orange">Moderate</span>
+                                {% else %}
+                                <span class="tag red">Low</span>
+                                {% endif %}
+                            </td>
+                            <td style="max-width:300px;font-size:0.8rem;color:var(--text-muted);">
+                                {{ r['recommendations'][:80] }}{% if r['recommendations']|length > 80 %}…{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-chart-line"></i>
+            <h3>No IRS Data</h3>
+            <p>No immune readiness scores recorded for this patient.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ── Molecular Mechanism Report ──────────────────── -->
+    <div class="grid grid-2 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <div class="icon cyan"><i class="fas fa-project-diagram"></i></div>
+                <div>
+                    <h3>🔬 Key Molecular Mechanisms</h3>
+                    <p>Exercise-induced signaling pathways</p>
+                </div>
+            </div>
+
+            <div class="report-section">
+                <h4><i class="fas fa-dna" style="color:var(--accent-primary);"></i> DCN (Decorin) Pathway</h4>
+                <ul>
+                    <li>DCN upregulation observed post-exercise intervention</li>
+                    <li>Mediates G2/M cell cycle arrest via CHEK1–WEE1 axis</li>
+                    <li>Enhances tumor microenvironment immune infiltration</li>
+                </ul>
+            </div>
+
+            <!-- Mechanism Flow Diagram -->
+            <div class="mechanism-flow">
+                <div class="mechanism-node gene">DCN ↑</div>
+                <div class="mechanism-arrow">→</div>
+                <div class="mechanism-node process">CHEK1–WEE1 Axis</div>
+                <div class="mechanism-arrow">→</div>
+                <div class="mechanism-node outcome">G2/M Arrest</div>
+            </div>
+
+            <div class="report-section">
+                <h4><i class="fas fa-shield-alt" style="color:var(--accent-secondary);"></i> Immune Checkpoint Dynamics</h4>
+                <ul>
+                    <li>PDCD1 (PD-1) expression modulation post-exercise</li>
+                    <li>CTLA4 downregulation may enhance T-cell activation</li>
+                    <li>IFNG &amp; CD8A upregulation suggests improved cytotoxic response</li>
+                </ul>
+            </div>
+
+            <div class="report-section">
+                <h4><i class="fas fa-crosshairs" style="color:var(--accent-success);"></i> Cytotoxic Markers</h4>
+                <ul>
+                    <li>GZMB (Granzyme B) increased post-exercise</li>
+                    <li>Enhanced natural killer and CD8+ T-cell activity</li>
+                    <li>MKI67 dynamics indicate proliferative response modulation</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- ── Report Status & Recommendations ─────────── -->
+        <div class="card">
+            <div class="card-header">
+                <div class="icon orange"><i class="fas fa-clipboard-check"></i></div>
+                <div>
+                    <h3>📑 Integrated Report</h3>
+                    <p>Assessment status and clinical recommendations</p>
+                </div>
+            </div>
+
+            {% if latest_report %}
+            <div class="grid grid-2 mb-2">
+                <div class="stat-card purple">
+                    <div class="stat-label">DCN Status</div>
+                    <div class="stat-value" style="font-size:1.1rem;">{{ latest_report.get('dcn_status', 'N/A') }}</div>
+                </div>
+                <div class="stat-card cyan">
+                    <div class="stat-label">G2/M Arrest</div>
+                    <div class="stat-value" style="font-size:1.1rem;">{{ latest_report.get('g2m_arrest', 'N/A') }}</div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-label">CHEK1–WEE1</div>
+                    <div class="stat-value" style="font-size:1.1rem;">{{ latest_report.get('chek1_wee1', 'N/A') }}</div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-label">IRS Score</div>
+                    <div class="stat-value">{{ latest_report.get('irs', 'N/A') }}</div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Gene summary for context -->
+            {% if gene_data|length > 0 %}
+            <div class="report-section">
+                <h4><i class="fas fa-signal" style="color:var(--accent-primary);"></i> Gene Expression Summary</h4>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Gene</th>
+                                <th>Fold Change</th>
+                                <th>Direction</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for g in gene_data %}
+                            <tr>
+                                <td>
+                                    <strong>{{ g['gene_name'] }}</strong>
+                                    {% if g['gene_name'] == 'DCN' %}⭐{% endif %}
+                                </td>
+                                <td>{{ g['fold_change'] }}×</td>
+                                <td>
+                                    {% if g['fold_change'] >= 1.5 %}
+                                    <span class="tag green">↑ Up</span>
+                                    {% elif g['fold_change'] <= 0.7 %}
+                                    <span class="tag red">↓ Down</span>
+                                    {% else %}
+                                    <span class="tag blue">~ Stable</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Clinical Recommendation -->
+            <div class="recommendation-box">
+                <strong><i class="fas fa-stethoscope"></i> Clinical Recommendation</strong>
+                {% if irs_data|length > 0 %}
+                    {% set latest_irs = irs_data[-1] %}
+                    {{ latest_irs['recommendations'] }}
+                    <br><br>
+                    {% if latest_irs['irs_score'] < 50 %}
+                    <em>"It is recommended to implement exercise pre-conditioning prior to immunotherapy initiation to optimize immune readiness."</em>
+                    {% elif latest_irs['irs_score'] < 65 %}
+                    <em>"Supervised aerobic exercise program recommended. Re-assess IRS in 2 weeks."</em>
+                    {% else %}
+                    <em>"Current immune readiness is favorable. Continue existing exercise regimen and monitor periodically."</em>
+                    {% endif %}
+                {% else %}
+                    No assessment data available to generate recommendations.
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <div class="card">
+        <div class="empty-state">
+            <i class="fas fa-hand-pointer"></i>
+            <h3>Select a Patient</h3>
+            <p>Choose a patient to generate their clinical decision support report.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if patient and irs_data|length > 0 %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        initIrsChart('irs-chart', '/api/irs/{{ patient["id"] }}');
+    });
+</script>
+{% endif %}
+{% endblock %}

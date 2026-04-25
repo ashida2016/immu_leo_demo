@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+{% block title %}Patient Baseline – ImmunoFit{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-header">
+        <h1>
+            <i class="fas fa-user-injured"></i> Patient Baseline &amp; Clinical Data
+            <span class="mode-badge patient"><i class="fas fa-user"></i> Patient Mode</span>
+        </h1>
+        <p>Baseline characteristics and clinical physiological indicators.</p>
+    </div>
+
+    <!-- Patient Selector -->
+    <form class="patient-selector" method="GET" action="{{ url_for('function1') }}" id="patient-selector-form">
+        <label for="patient-select"><i class="fas fa-user-circle"></i> Select Patient</label>
+        <select class="form-control" name="patient_id" id="patient-select">
+            <option value="">-- Choose a patient --</option>
+            {% for p in patients %}
+            <option value="{{ p['id'] }}" {% if patient and patient['id'] == p['id'] %}selected{% endif %}>
+                {{ p['name'] }} ({{ p['gender'] }}, {{ p['age'] }}y)
+            </option>
+            {% endfor %}
+        </select>
+    </form>
+
+    {% if patient %}
+    <!-- ── Baseline Characteristics ────────────────────── -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <div class="icon purple"><i class="fas fa-id-card"></i></div>
+            <div>
+                <h3>🧍 Baseline Characteristics</h3>
+                <p>Demographics, comorbidities, and medication history</p>
+            </div>
+        </div>
+
+        <div class="grid grid-4">
+            <div class="stat-card purple">
+                <div class="stat-label">Age</div>
+                <div class="stat-value">{{ patient['age'] }}</div>
+                <div class="stat-sub">years old</div>
+            </div>
+            <div class="stat-card cyan">
+                <div class="stat-label">Gender</div>
+                <div class="stat-value">{{ patient['gender'] }}</div>
+                <div class="stat-sub">biological sex</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">BMI</div>
+                <div class="stat-value">{{ patient['bmi'] }}</div>
+                <div class="stat-sub">kg/m²</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-label">Records</div>
+                <div class="stat-value">{{ indicators|length }}</div>
+                <div class="stat-sub">data points</div>
+            </div>
+        </div>
+
+        <div class="grid grid-2 mt-2">
+            <div class="report-section">
+                <h4><i class="fas fa-heartbeat"></i> Comorbidities</h4>
+                {% if patient['comorbidities'] and patient['comorbidities'] != 'None' %}
+                <ul>
+                    {% for c in patient['comorbidities'].split(', ') %}
+                    <li>{{ c }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p style="color:var(--text-muted);font-size:0.875rem;">No known comorbidities</p>
+                {% endif %}
+            </div>
+            <div class="report-section">
+                <h4><i class="fas fa-pills"></i> Medication History</h4>
+                {% if patient['medications'] and patient['medications'] != 'None' %}
+                <ul>
+                    {% for m in patient['medications'].split(', ') %}
+                    <li>{{ m }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p style="color:var(--text-muted);font-size:0.875rem;">No current medications</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Clinical Physiological Indicators ───────────── -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <div class="icon cyan"><i class="fas fa-vials"></i></div>
+            <div>
+                <h3>🧪 Clinical Physiological Indicators</h3>
+                <p>Lymphocytes, NLR, CRP, and inflammatory markers over time</p>
+            </div>
+        </div>
+
+        {% if indicators|length > 0 %}
+        {% set latest = indicators[-1] %}
+        <div class="grid grid-4 mb-2">
+            <div class="stat-card purple">
+                <div class="stat-label">Lymphocytes</div>
+                <div class="stat-value">{{ latest['lymphocytes'] }}</div>
+                <div class="stat-sub">×10⁹/L</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-label">Neutrophils</div>
+                <div class="stat-value">{{ latest['neutrophils'] }}</div>
+                <div class="stat-sub">×10⁹/L</div>
+            </div>
+            <div class="stat-card cyan">
+                <div class="stat-label">NLR</div>
+                <div class="stat-value">{{ latest['nlr'] }}</div>
+                <div class="stat-sub">
+                    {% if latest['nlr'] > 5 %}
+                    <span class="tag red">Elevated</span>
+                    {% elif latest['nlr'] > 3 %}
+                    <span class="tag orange">Borderline</span>
+                    {% else %}
+                    <span class="tag green">Normal</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">CRP</div>
+                <div class="stat-value">{{ latest['crp'] }}</div>
+                <div class="stat-sub">
+                    mg/L
+                    {% if latest['crp'] > 10 %}
+                    <span class="tag red">High</span>
+                    {% elif latest['crp'] > 3 %}
+                    <span class="tag orange">Moderate</span>
+                    {% else %}
+                    <span class="tag green">Normal</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-2">
+            <div>
+                <h4 style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.5rem;">
+                    <i class="fas fa-chart-line"></i> Blood Cell & NLR Trends
+                </h4>
+                <div class="chart-container">
+                    <canvas id="clinical-chart"></canvas>
+                </div>
+            </div>
+            <div>
+                <h4 style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.5rem;">
+                    <i class="fas fa-fire"></i> Inflammatory Markers
+                </h4>
+                <div class="chart-container">
+                    <canvas id="inflammation-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="mt-2">
+            <h4 style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:0.5rem;">
+                <i class="fas fa-table"></i> Historical Records
+            </h4>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Lymphocytes</th>
+                            <th>Neutrophils</th>
+                            <th>NLR</th>
+                            <th>CRP</th>
+                            <th>IL-6</th>
+                            <th>TNF-α</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in indicators %}
+                        <tr>
+                            <td>{{ r['date_recorded'] }}</td>
+                            <td>{{ r['lymphocytes'] }}</td>
+                            <td>{{ r['neutrophils'] }}</td>
+                            <td>
+                                {{ r['nlr'] }}
+                                {% if r['nlr'] > 5 %}<span class="tag red" style="margin-left:0.3rem;">↑</span>{% endif %}
+                            </td>
+                            <td>{{ r['crp'] }}</td>
+                            <td>{{ r['il6'] }}</td>
+                            <td>{{ r['tnf_alpha'] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-chart-bar"></i>
+            <h3>No Clinical Data</h3>
+            <p>No clinical indicators recorded for this patient yet.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% else %}
+    <div class="card">
+        <div class="empty-state">
+            <i class="fas fa-hand-pointer"></i>
+            <h3>Select a Patient</h3>
+            <p>Choose a patient from the dropdown above to view their baseline characteristics and clinical data.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if patient and indicators|length > 0 %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const apiUrl = '/api/clinical/{{ patient["id"] }}';
+        initClinicalChart('clinical-chart', apiUrl);
+        initInflammationChart('inflammation-chart', apiUrl);
+    });
+</script>
+{% endif %}
+{% endblock %}
